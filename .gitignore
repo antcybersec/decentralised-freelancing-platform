@@ -10,3 +10,4 @@ build/
 .cache/
 .env
 .DS_Storegit add .
+.env.example
