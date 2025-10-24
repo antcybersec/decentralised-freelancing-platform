@@ -31,7 +31,7 @@ A Web3 freelance platform where employers can post tasks, deposit crypto into an
 - Solidity
 - Hardhat development environment
 - OpenZeppelin for security standards
-- Deployed on Ethereum Goerli testnet
+- Deployed on Ethereum  Goerli testn
 
 ## Quick Start
 

@@ -5,14 +5,30 @@ const auth = require('../middleware/auth');
 const Task = require('../models/Task');
 const router = express.Router();
 
-// Initialize OpenAI
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
+// Initialize OpenAI (allow using GEMINI_API_KEY as an alternative)
+const aiApiKey = process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
+let openai = null;
+if (aiApiKey) {
+  openai = new OpenAI({ apiKey: aiApiKey });
+} else {
+  console.warn('⚠️  AI client not configured. Set GEMINI_API_KEY or OPENAI_API_KEY to enable AI endpoints.');
+}
+
+// Middleware to ensure AI is configured before handling requests that call the model
+function ensureAIConfigured(req, res, next) {
+  if (!openai) {
+    return res.status(503).json({
+      success: false,
+      message: 'AI not configured. Set GEMINI_API_KEY or OPENAI_API_KEY in environment.'
+    });
+  }
+  next();
+}
 
 // Verify code submission
 router.post('/verify/code', [
   auth,
+  ensureAIConfigured,
   body('code').trim().isLength({ min: 10 }).withMessage('Code must be at least 10 characters'),
   body('requirements').trim().isLength({ min: 10 }).withMessage('Requirements must be at least 10 characters'),
   body('language').optional().trim().isLength({ min: 1 }).withMessage('Language is required')
@@ -127,6 +143,7 @@ Format your response as JSON with the following structure:
 // Verify design submission
 router.post('/verify/design', [
   auth,
+  ensureAIConfigured,
   body('imageUrl').isURL().withMessage('Invalid image URL'),
   body('requirements').trim().isLength({ min: 10 }).withMessage('Requirements must be at least 10 characters'),
   body('designType').optional().isIn(['ui', 'ux', 'logo', 'banner', 'illustration', 'other']).withMessage('Invalid design type')
@@ -238,6 +255,7 @@ Note: Since I cannot directly view the image, please provide general design asse
 // Verify content/writing submission
 router.post('/verify/content', [
   auth,
+  ensureAIConfigured,
   body('content').trim().isLength({ min: 50 }).withMessage('Content must be at least 50 characters'),
   body('requirements').trim().isLength({ min: 10 }).withMessage('Requirements must be at least 10 characters'),
   body('contentType').optional().isIn(['article', 'blog', 'copy', 'technical', 'creative', 'other']).withMessage('Invalid content type')
@@ -349,6 +367,8 @@ Format your response as JSON with the following structure:
 // General verification endpoint
 router.post('/verify', [
   auth,
+  // general verify may call AI depending on submissionType; ensure configured to be safe
+  ensureAIConfigured,
   body('taskId').isMongoId().withMessage('Invalid task ID'),
   body('submissionType').isIn(['code', 'design', 'content']).withMessage('Invalid submission type'),
   body('submissionData').isObject().withMessage('Submission data must be an object')

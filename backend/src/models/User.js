@@ -154,9 +154,8 @@ const userSchema = new mongoose.Schema({
 });
 
 // Indexes
-userSchema.index({ walletAddress: 1 });
-userSchema.index({ username: 1 });
-userSchema.index({ email: 1 });
+// Note: walletAddress, username, and email are declared with `unique: true`
+// which creates indexes automatically. Avoid duplicating those indexes here.
 userSchema.index({ 'reputation.score': -1 });
 userSchema.index({ 'reputation.averageRating': -1 });
 

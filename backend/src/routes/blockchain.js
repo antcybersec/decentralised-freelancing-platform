@@ -3,6 +3,7 @@ const { ethers } = require('ethers');
 const auth = require('../middleware/auth');
 const Task = require('../models/Task');
 const router = express.Router();
+const { body, validationResult } = require('express-validator');
 
 // Initialize providers
 const goerliProvider = new ethers.JsonRpcProvider(process.env.ETHEREUM_RPC_URL);

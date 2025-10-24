@@ -38,10 +38,7 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // Database connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/freelance-escrow', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-})
+mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/freelance-escrow')
 .then(() => console.log('✅ Connected to MongoDB'))
 .catch(err => console.error('❌ MongoDB connection error:', err));
 
@@ -101,6 +98,18 @@ app.use('*', (req, res) => {
 
 const PORT = process.env.PORT || 5000;
 
+// Handle server errors (e.g., port already in use) so nodemon doesn't crash with an unhandled exception
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.error(`❌ Port ${PORT} is already in use. Another process may be running.`);
+    console.error(`To free the port run: lsof -i :${PORT} | grep LISTEN  (then kill <pid>)`);
+    // exit with non-zero so process managers know startup failed
+    process.exit(1);
+  }
+  console.error('Server error:', err);
+  process.exit(1);
+});
+
 server.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
@@ -108,3 +117,7 @@ server.listen(PORT, () => {
 });
 
 module.exports = { app, io };
+
+
+
+
